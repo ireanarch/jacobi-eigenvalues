@@ -1,0 +1,13 @@
+*.o
+jacobi
+*.exe
+build/
+.vscode/
+.idea/*.obj
+*.pdb
+*.ilk
+*.dll
+*.lib
+CMakeCache.txt
+CMakeFiles/
+.DS_Store
