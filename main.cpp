@@ -6,11 +6,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <iomanip>
 #include <iostream>
 #include <string>
 #include <vector>
-#include <omp.h>
 
 static bool parse_int(const char* s, int& value)
 {
@@ -42,12 +42,20 @@ static void print_matrix(const double* a, int rows, int cols, int m)
     }
 }
 
+static double now_seconds()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<double>(ts.tv_sec) + 1e-9 * static_cast<double>(ts.tv_nsec);
+}
+
 int main(int argc, char** argv)
 {
-    if (argc != 5 && argc != 6) {
+    if (argc != 5 && argc != 6 && argc != 7) {
         std::cerr << "Использование:\n"
-                  << "  " << argv[0] << " n m eps k [filename]\n"
-                  << "  k=0: чтение матрицы из filename; k=1..4: генерация по формуле.\n";
+            << "  " << argv[0] << " n m eps k [filename] [threads]\n"
+            << "  k=0: чтение матрицы из filename; k=1..4: генерация по формуле.\n"
+            << "  threads: число потоков (по умолчанию 1).\n";
         return 1;
     }
 
@@ -67,10 +75,35 @@ int main(int argc, char** argv)
     }
     k = static_cast<int>(kval);
 
-    if ((k == 0 && argc != 6) || (k != 0 && argc != 5)) {
-        std::cerr << "Для k=0 требуется filename; для k=1..4 filename не указывается.\n";
-        return 1;
+    // Разбор filename и threads
+    std::string filename;
+    int threads = 1;
+    if (k == 0) {
+        if (argc != 6 && argc != 7) {
+            std::cerr << "Для k=0 требуется filename.\n";
+            return 1;
+        }
+        filename = argv[5];
+        if (argc == 7) {
+            if (!parse_int(argv[6], threads)) {
+                std::cerr << "Ошибка: threads должен быть положительным целым.\n";
+                return 1;
+            }
+        }
     }
+    else {
+        if (argc != 5 && argc != 6) {
+            std::cerr << "Для k=1..4 filename не указывается (только threads).\n";
+            return 1;
+        }
+        if (argc == 6) {
+            if (!parse_int(argv[5], threads)) {
+                std::cerr << "Ошибка: threads должен быть положительным целым.\n";
+                return 1;
+            }
+        }
+    }
+
     if (static_cast<unsigned long long>(n) * n >
         static_cast<unsigned long long>(std::vector<double>().max_size())) {
         std::cerr << "Слишком большая размерность матрицы.\n";
@@ -80,11 +113,12 @@ int main(int argc, char** argv)
     std::vector<double> a;
     std::string error;
     if (k == 0) {
-        if (!read_matrix(argv[5], n, a, error)) {
+        if (!read_matrix(filename, n, a, error)) {
             std::cerr << "Ошибка ввода: " << error << "\n";
             return 1;
         }
-    } else if (!generate_matrix(n, k, a, error)) {
+    }
+    else if (!generate_matrix(n, k, a, error)) {
         std::cerr << "Ошибка инициализации: " << error << "\n";
         return 1;
     }
@@ -92,9 +126,8 @@ int main(int argc, char** argv)
     std::cout << "Исходная матрица (показано не более " << m << "x" << m << "):\n";
     print_matrix(a.data(), n, n, m);
 
-    // Инварианты исходной симметричной матрицы.
+    // Инварианты исходной матрицы (последовательно — один раз, O(n²)).
     double trace0 = 0.0, frobenius2 = 0.0;
-    #pragma omp parallel for reduction(+:trace0,frobenius2) schedule(static)
     for (int i = 0; i < n; ++i) {
         trace0 += a[static_cast<std::size_t>(i) * n + i];
         for (int j = 0; j < n; ++j) {
@@ -104,9 +137,9 @@ int main(int argc, char** argv)
     }
 
     std::vector<double> eigenvalues;
-    const double start = omp_get_wtime();
-    const bool ok = jacobi_max_pivot(n, a, eigenvalues, eps, error);
-    const double elapsed = omp_get_wtime() - start;
+    const double start = now_seconds();
+    const bool ok = jacobi_max_pivot(n, a, eigenvalues, eps, threads, error);
+    const double elapsed = now_seconds() - start;
 
     if (!ok) {
         std::cerr << "Ошибка решения: " << error << "\n";
@@ -115,7 +148,7 @@ int main(int argc, char** argv)
 
     std::sort(eigenvalues.begin(), eigenvalues.end(), std::greater<double>());
     std::cout << "\nСобственные значения (по убыванию, показано не более "
-              << m << "):\n";
+        << m << "):\n";
     print_matrix(eigenvalues.data(), 1, n, m);
 
     double sum = 0.0, sum_squares = 0.0;
@@ -127,6 +160,6 @@ int main(int argc, char** argv)
     std::cout << "\nНевязка первого инварианта: " << std::abs(trace0 - sum) << "\n";
     std::cout << "Невязка второго инварианта: " << std::abs(frobenius2 - sum_squares) << "\n";
     std::cout << "Время решения: " << elapsed << " с\n";
-    std::cout << "Число потоков OpenMP: " << omp_get_max_threads() << "\n";
+    std::cout << "Число потоков pthreads: " << threads << "\n";
     return 0;
 }
