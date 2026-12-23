@@ -1,19 +1,7 @@
-CXX      = g++
-CXXFLAGS = -O2 -std=c++17 -Wall -Wextra -pthread
-LDFLAGS  = -pthread
-TARGET   = jacobi
-SRCS     = main.cpp matrix.cpp jacobi.cpp
-OBJS     = $(SRCS:.cpp=.o)
-
-all: $(TARGET)
-
-$(TARGET): $(OBJS)
-	$(CXX) $(OBJS) -o $@ $(LDFLAGS)
-
-%.o: %.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
+CXX = g++
+CXXFLAGS = -O3 -std=c++17 -Wall -Wextra -pedantic -pthread
+jacobi: main.cpp matrix.cpp jacobi.cpp matrix.h jacobi.h
+	$(CXX) $(CXXFLAGS) main.cpp matrix.cpp jacobi.cpp -o jacobi
 clean:
-	rm -f $(OBJS) $(TARGET)
-
-.PHONY: all clean
+	rm -f jacobi
+.PHONY: clean

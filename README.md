@@ -1,25 +1,8 @@
-## Параллелизм (pthreads)
+# Jacobi eigenvalues — POSIX threads
+Linux, C++17, pthreads. Build: `make` (g++ with -pthread).
 
-Число потоков задаётся аргументом командной строки `threads`
-(по умолчанию 1):
+Usage: `./jacobi n m eps k [filename] [threads]`.
+The filename is required only for k=0. Threads default to 1 and are capped at n.
+Examples: `./jacobi 4 4 1e-14 2 4`; `./jacobi 2 2 1e-14 0 a.txt 2`.
 
-    ./jacobi n m eps k [filename] [threads]
-
-Примеры:
-
-    ./jacobi 200 6 1e-10 2 4      # 4 потока, формула k=2
-    ./jacobi 4 4 1e-12 0 matrix.txt 2   # 2 потока, чтение из файла
-
-pthreads используется для:
-1. параллельного поиска максимального по модулю внедиагонального
-   элемента (каждый поток ищет в своих строках, затем главный поток
-   выбирает глобальный максимум после pthread_join);
-2. параллельного обновления затронутых строк/столбцов после вращения
-   (каждый поток обновляет свои k, кроме p и q — гонок нет, т.к.
-   итерации пишут в разные ячейки).
-
-Синхронизация: pthread_create/pthread_join на каждой итерации;
-общие переменные (max_abs, p, q) обновляются только главным потоком
-после join — мьютекс не требуется.
-
-Время измеряется через clock_gettime(CLOCK_MONOTONIC).
+The solver selects the global maximum absolute off-diagonal entry using cached row maxima. A persistent team updates disjoint entries and refreshes row maxima, with barriers separating phases. The stopping criterion is max off-diagonal <= eps/max(1,n-1), an absolute bound in exact arithmetic. Floating-point rounding limits accuracy. Memory is n²+O(n) in array elements (plus thread stacks). Worst-case cubic time is not guaranteed: invalidated row maxima can require full rescans. No OpenMP is used.
