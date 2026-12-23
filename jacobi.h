@@ -1,12 +1,4 @@
-#ifndef JACOBI_H
-#define JACOBI_H
-
-#include <string>
+#pragma once
 #include <vector>
-
-// По завершении eigenvalues содержит все n собственных значений.
-bool jacobi_max_pivot(int n, std::vector<double>& a,
-                      std::vector<double>& eigenvalues, double eps,
-                      std::string& error);
-
-#endif
+#include <string>
+bool jacobi_max_pivot(int n, std::vector<double>& a, std::vector<double>& x, double eps, std::string& error);
