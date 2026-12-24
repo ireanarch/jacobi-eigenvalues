@@ -15,5 +15,13 @@ bool read_matrix(const std::string& filename,int n,std::vector<double>& a,std::s
     std::ifstream in(filename);if(!in){error="Cannot open file";return false;}
     a.resize(size_t(n)*n);for(double& v:a)if(!(in>>v)||!std::isfinite(v)){error="Missing or invalid matrix element";return false;}
     in>>std::ws;if(in.bad()||!in.eof()){error="Extra or invalid data";return false;}
-    for(int i=0;i<n;++i)for(int j=i+1;j<n;++j)if(a[size_t(i)*n+j]!=a[size_t(j)*n+i]){error="Matrix must be symmetric";return false;}return true;
+    for(int i=0;i<n;++i) {
+	for(int j=i+1;j<n;++j) {
+		if(std::abs(a[size_t(i)*n+j]-a[size_t(j)*n+i])>1e-15) {
+		error="Matrix must be symmetric";
+		return false;
+		}
+	}
+}
+return true;
 }

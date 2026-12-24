@@ -25,7 +25,7 @@ bool jacobi_max_pivot(int n, std::vector<double>& a, std::vector<double>& x, dou
                     long double d=(static_cast<long double>(at(q,q))-at(p,p))/2;
                     long double b=at(p,q);
                     long double h=std::hypot(d,b);
-                    t=static_cast<double>(d==0 ? 1.L : b/(d+std::copysign(h,d)));
+                    t=static_cast<double>(std::abs(d)<=0.0L ? 1.L : b/(d+std::copysign(h,d)));
                     c=1/std::hypot(1.,t); s=t*c;
                     at(p,p)-=t*at(p,q); at(q,q)+=t*at(p,q); at(p,q)=at(q,p)=0;
                     ++count;
