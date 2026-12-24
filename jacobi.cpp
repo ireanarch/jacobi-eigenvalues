@@ -31,7 +31,7 @@ void* worker(void* raw){
             z.failed=z.failed||(!z.done&&z.count>=z.limit);
             if(!z.done&&!z.failed){
                 int p=z.p,q=z.q; long double d=(static_cast<long double>(z.at(q,q))-z.at(p,p))/2, b=z.at(p,q);
-                double t=static_cast<double>(d==0?1.L:b/(d+std::copysign(std::hypot(d,b),d)));
+                double t=static_cast<double>(d<=0.0L?1.L:b/(d+std::copysign(std::hypot(d,b),d)));
                 z.c=1/std::hypot(1.,t);z.s=t*z.c;
                 z.at(p,p)-=t*z.at(p,q);z.at(q,q)+=t*z.at(p,q);z.at(p,q)=z.at(q,p)=0;++z.count;
             }

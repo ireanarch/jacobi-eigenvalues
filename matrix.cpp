@@ -17,7 +17,7 @@ bool read_matrix(const std::string& filename,int n,std::vector<double>& a,std::s
     in>>std::ws;if(in.bad()||!in.eof()){error="Extra or invalid data";return false;}
     for(int i=0;i<n;++i) {
         for(int j=i+1;j<n;++j) {
-            if(a[size_t(i)*n+j]!=a[size_t(j)*n+i]){error="Matrix must be symmetric";return false;}
+            if(std::abs(a[size_t(i)*n+j]-a[size_t(j)*n+i])>1e-15){error="Matrix must be symmetric";return false;}
         }
     }
     return true;
